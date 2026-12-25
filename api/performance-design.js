@@ -1,4 +1,5 @@
-const MODEL = "gemini-2.5-flash";
+const {portalFetch} = require('../server/portal.cjs');
+const MODEL = 'gpt-4.1-mini';
 
 function trimText(value, max = 700) {
   const text = String(value || "").trim();
@@ -7,7 +8,7 @@ function trimText(value, max = 700) {
 }
 
 async function callGemini({ apiKey, systemPrompt, userPrompt }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
+  const url = 'portal';
   const payload = {
     contents: [{ parts: [{ text: userPrompt }] }],
     systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -20,7 +21,7 @@ async function callGemini({ apiKey, systemPrompt, userPrompt }) {
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
-  const response = await fetch(url, {
+  const response = await portalFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -30,7 +31,7 @@ async function callGemini({ apiKey, systemPrompt, userPrompt }) {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Gemini API 오류(${response.status}): ${errorText}`);
+    throw new Error(`AI 오류(${response.status}): ${errorText}`);
   }
 
   const result = await response.json();
@@ -40,7 +41,7 @@ async function callGemini({ apiKey, systemPrompt, userPrompt }) {
 }
 
 async function callGeminiText({ apiKey, systemPrompt, userPrompt }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
+  const url = 'portal';
   const payload = {
     contents: [{ parts: [{ text: userPrompt }] }],
     systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -49,7 +50,7 @@ async function callGeminiText({ apiKey, systemPrompt, userPrompt }) {
       topP: 0.9
     }
   };
-  const response = await fetch(url, {
+  const response = await portalFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -63,7 +64,7 @@ async function callGeminiText({ apiKey, systemPrompt, userPrompt }) {
 }
 
 async function normalizeToJsonWithGemini({ apiKey, rawText }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
+  const url = 'portal';
   const prompt = `
 다음 텍스트를 아래 키를 가진 엄격한 JSON으로만 변환:
 keys: plan_text, rubric_text, worksheet_text, answer_example_text
@@ -78,7 +79,7 @@ ${String(rawText || "").slice(0, 12000)}
       temperature: 0.1
     }
   };
-  const response = await fetch(url, {
+  const response = await portalFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -162,9 +163,9 @@ async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.PORTAL_USAGE_TOKEN;
   if (!apiKey) {
-    return res.status(500).json({ error: "GEMINI_API_KEY 환경변수가 설정되지 않았습니다." });
+    return res.status(500).json({ error: "PORTAL_USAGE_TOKEN 환경변수가 설정되지 않았습니다." });
   }
 
   try {

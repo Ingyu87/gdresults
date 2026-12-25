@@ -1,4 +1,5 @@
-const MODEL = "gemini-2.5-flash";
+const {portalFetch} = require('../server/portal.cjs');
+const MODEL = 'gpt-4.1-mini';
 
 function buildSystemPrompt(grade) {
   return `
@@ -48,7 +49,7 @@ function validateOutput(json, counts) {
 }
 
 async function callGemini({ apiKey, systemPrompt, userPrompt }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
+  const url = 'portal';
   const payload = {
     contents: [{ parts: [{ text: userPrompt }] }],
     systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -59,7 +60,7 @@ async function callGemini({ apiKey, systemPrompt, userPrompt }) {
     }
   };
 
-  const response = await fetch(url, {
+  const response = await portalFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -67,7 +68,7 @@ async function callGemini({ apiKey, systemPrompt, userPrompt }) {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Gemini API 오류(${response.status}): ${errorText}`);
+    throw new Error(`AI 오류(${response.status}): ${errorText}`);
   }
 
   const result = await response.json();
@@ -81,9 +82,9 @@ async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.PORTAL_USAGE_TOKEN;
   if (!apiKey) {
-    return res.status(500).json({ error: "GEMINI_API_KEY 환경변수가 설정되지 않았습니다." });
+    return res.status(500).json({ error: "PORTAL_USAGE_TOKEN 환경변수가 설정되지 않았습니다." });
   }
 
   try {
